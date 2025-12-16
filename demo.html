@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Aplikasi GIS9</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .header-bg {
+            background: linear-gradient(135deg, #1f2937 0%, #000000 100%);
+            /* Warna tema gelap supaya logo menonjol */
+        }
+        .card {
+            transition: all 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .btn-filter.active {
+            background-color: #EF4444; /* Warna Merah GIS9 */
+            color: white;
+            border-color: #EF4444;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555; 
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <header class="header-bg text-white shadow-lg">
+        <div class="container mx-auto px-4 py-6 flex flex-col md:flex-row items-center justify-between">
+            <div class="flex items-center mb-4 md:mb-0">
+                <div class="bg-white p-1 rounded mr-4">
+                    <img src="https://gis9.ns.gov.my/arcgisportal/sharing/rest/portals/self/resources/home.logo1754360511007.png" alt="Logo GIS9" class="h-12 md:h-16 object-contain">
+                </div>
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-bold text-yellow-400">Portal GIS9</h1>
+                    <p class="text-gray-300 text-sm">Gerbang Informasi Geospatial Negeri Sembilan</p>
+                </div>
+            </div>
+            
+            <div class="relative w-full md:w-1/3">
+                <input type="text" id="searchInput" placeholder="Cari aplikasi atau peta..." class="w-full px-4 py-2 rounded-full text-gray-800 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                <button class="absolute right-3 top-2 text-gray-500">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow container mx-auto px-4 py-8">
+        
+        <div class="flex flex-wrap justify-center gap-3 mb-10" id="filterContainer">
+            <button class="btn-filter active px-6 py-2 rounded-full border border-gray-300 bg-white text-gray-700 font-medium hover:bg-gray-100 transition" onclick="filterApps('all', this)">Semua</button>
+            <button class="btn-filter px-6 py-2 rounded-full border border-gray-300 bg-white text-gray-700 font-medium hover:bg-gray-100 transition" onclick="filterApps('Dashboard', this)">Dashboard</button>
+            <button class="btn-filter px-6 py-2 rounded-full border border-gray-300 bg-white text-gray-700 font-medium hover:bg-gray-100 transition" onclick="filterApps('Pemetaan', this)">Pemetaan</button>
+            <button class="btn-filter px-6 py-2 rounded-full border border-gray-300 bg-white text-gray-700 font-medium hover:bg-gray-100 transition" onclick="filterApps('Map Gallery', this)">Map Gallery</button>
+            <button class="btn-filter px-6 py-2 rounded-full border border-gray-300 bg-white text-gray-700 font-medium hover:bg-gray-100 transition" onclick="filterApps('Awam', this)">Awam</button>
+        </div>
+
+        <div id="appGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            </div>
+
+        <div id="noResults" class="hidden text-center py-20">
+            <i class="fas fa-folder-open text-6xl text-gray-300 mb-4"></i>
+            <p class="text-xl text-gray-500">Tiada aplikasi dijumpai.</p>
+        </div>
+    </main>
+
+    <footer class="bg-gray-800 text-white py-6 mt-auto">
+        <div class="container mx-auto px-4 text-center">
+            <p>&copy; 2024 Kerajaan Negeri Sembilan. Hak Cipta Terpelihara.</p>
+            <p class="text-gray-400 text-xs mt-1">Dikuasakan oleh GIS9.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Data derived from the provided document
+        const apps = [
+            { title: "Pemetaan Awam", category: "Awam", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=7a319cbeff7c4b9a9f2dfc569580db13" },
+            { title: "Pengurusan Kampung", category: "Awam", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=9cec57e1916442079951795208d6c56c" },
+            { title: "Rebakan Bandar", category: "Awam", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=634d388cc7f34343b15b24b2f0c54139" },
+            { title: "Masjid & Surau", category: "Map Gallery", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=7742210edb004d5d816b4a5de52a8956" },
+            { title: "Kesihatan", category: "Map Gallery", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=efa73d4a1400491eb7d4948146f05bde" },
+            { title: "Perhutanan", category: "Map Gallery", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=34288aeb813a4d2c8a5717304d0c57c1" },
+            { title: "Pelancongan", category: "Map Gallery", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=250964cba55945a0ba7ed54efe333453" },
+            { title: "Pertanian", category: "Map Gallery", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=ddadba5d12994d95a1ff1a686ffe8555" },
+            { title: "Pengangkutan", category: "Map Gallery", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=c408c412ba524f939231c3017c1c11d5" },
+            { title: "Pola Petempatan", category: "Map Gallery", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=d13f9e2498194cd0ab9d90c83a4d148e" },
+            { title: "Saliran Utama", category: "Map Gallery", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=3cf0706eaf8b495d9b1066de230c634e" },
+            { title: "Pendidikan", category: "Map Gallery", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=b728735c4a2240528ca1ebe2b8dd627c" },
+            { title: "Gunatanah Semasa", category: "Map Gallery", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=11d2fe0346e0401bb179b5deaf98c85b" },
+            { title: "Polis", category: "Map Gallery", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=7360c980d1044dce93d50e6c9a35d239" },
+            { title: "Pendidikan", category: "Pemetaan", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=b728735c4a2240528ca1ebe2b8dd627c" },
+            { title: "Pengurusan Bencana Banjir", category: "Pemetaan", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=8a027eec94694c5c933d483ccd4fb0a0" },
+            { title: "Pengurusan Pencemaran", category: "Pemetaan", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=07166d2be5814c0f910db172731c37fd" },
+            { title: "Pengurusan Kemarau", category: "Pemetaan", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=8a027eec94694c5c933d483ccd4fb0a0" },
+            { title: "Pengurusan BOMBA", category: "Pemetaan", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=e1c495da389f4206a49d8beb9e116787" },
+            { title: "Pengurusan Utiliti", category: "Pemetaan", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=0223222584f04a9da680f3cafaae5db0" },
+            { title: "Pengurusan Pelaburan", category: "Pemetaan", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=81ae1165b868495792b4536d115abed6" },
+            { title: "Rebakan Bandar", category: "Pemetaan", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=634d388cc7f34343b15b24b2f0c54139" },
+            { title: "Pengurusan NSKampungKITO", category: "Pemetaan", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=9cec57e1916442079951795208d6c56c" },
+            { title: "Aset Tanah SUKNS", category: "Pemetaan", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=95dd9113397f484fb695b405521389c6" },
+            { title: "Pengurusan Pendidikan", category: "Pemetaan", url: "https://gis9.ns.gov.my/arcgisportal/apps/webappviewer/index.html?id=b728735c4a2240528ca1ebe2b8dd627c" },
+            { title: "Dashboard Banjir", category: "Dashboard", url: "https://gis9.ns.gov.my/arcgisportal/apps/dashboards/2cbd9a9c9c8e4d5d8fcc5ee1c7410845" },
+            { title: "Dashboard Pencemaran", category: "Dashboard", url: "https://gis9.ns.gov.my/arcgisportal/apps/dashboards/0c38997d1f9342ddbf4b6a7d1776cf00" },
+            { title: "Dashboard - Pengurusan Kemarau", category: "Dashboard", url: "https://gis9.ns.gov.my/arcgisportal/apps/dashboards/57297f88f1ce42e88b8ba03f97cc2778" },
+            { title: "Dasboard BOMBA", category: "Dashboard", url: "https://gis9.ns.gov.my/arcgisportal/apps/dashboards/728a749551fb4b1bbe832fa5b976d474" },
+            { title: "Dashboard Utiliti", category: "Dashboard", url: "https://gis9.ns.gov.my/arcgisportal/apps/dashboards/2c47f9d3356d430dbeae8a4f8a417171" },
+            { title: "Dashboard Pelaburan", category: "Dashboard", url: "https://gis9.ns.gov.my/arcgisportal/apps/dashboards/bec73f60e471461da3d97d495f966528" },
+            { title: "Dashboard Rebakan", category: "Dashboard", url: "https://gis9.ns.gov.my/arcgisportal/apps/dashboards/3f95d69830204668ab0e4bc8515d5413" },
+            { title: "Dashbord NSKampongKito", category: "Dashboard", url: "https://gis9.ns.gov.my/arcgisportal/apps/dashboards/e56680042a544f59add01952cb663054" },
+            { title: "Dashboard Tanah SUKNS", category: "Dashboard", url: "https://gis9.ns.gov.my/arcgisportal/apps/dashboards/fa7e8273a5d149daa1edff81dbe177fe" },
+            { title: "Dashboard Pendidikan", category: "Dashboard", url: "https://gis9.ns.gov.my/arcgisportal/apps/dashboards/6eb7b4cae44543ccac89fc794dfcff85" },
+            { title: "Pemantauan & Pengurusan Risiko Pencemaran (Veterinar & Perikanan)", category: "Dashboard", url: "https://gis9.ns.gov.my/arcgisportal/apps/dashboards/1a0c0bbb63e34651ad3ddc6e5c42d9c3" }
+        ];
+
+        // Icons mapping based on Category
+        const getIcon = (category, title) => {
+            if (category === 'Dashboard') return 'fa-chart-pie';
+            if (category === 'Pemetaan') return 'fa-layer-group';
+            if (category === 'Map Gallery') return 'fa-map';
+            if (category === 'Awam') return 'fa-users';
+            return 'fa-link';
+        };
+
+        // Color mapping for tags
+        const getTagColor = (category) => {
+            if (category === 'Dashboard') return 'bg-purple-100 text-purple-800';
+            if (category === 'Pemetaan') return 'bg-blue-100 text-blue-800';
+            if (category === 'Map Gallery') return 'bg-green-100 text-green-800';
+            if (category === 'Awam') return 'bg-orange-100 text-orange-800';
+            return 'bg-gray-100 text-gray-800';
+        };
+
+        const grid = document.getElementById('appGrid');
+        const noResults = document.getElementById('noResults');
+
+        function renderApps(data) {
+            grid.innerHTML = '';
+            
+            if(data.length === 0) {
+                noResults.classList.remove('hidden');
+                return;
+            }
+            noResults.classList.add('hidden');
+
+            data.forEach(app => {
+                const icon = getIcon(app.category, app.title);
+                const tagClass = getTagColor(app.category);
+                
+                const card = `
+                    <div class="card bg-white rounded-xl shadow border border-gray-100 overflow-hidden flex flex-col h-full">
+                        <div class="p-6 flex-grow">
+                            <div class="flex items-start justify-between mb-4">
+                                <div class="w-12 h-12 rounded-full bg-gray-50 flex items-center justify-center text-xl text-gray-700">
+                                    <i class="fas ${icon}"></i>
+                                </div>
+                                <span class="text-xs font-semibold px-2.5 py-0.5 rounded ${tagClass}">
+                                    ${app.category}
+                                </span>
+                            </div>
+                            <h3 class="text-lg font-bold text-gray-800 mb-2 leading-tight">${app.title}</h3>
+                            <p class="text-gray-500 text-sm">Aplikasi GIS Interaktif</p>
+                        </div>
+                        <div class="bg-gray-50 px-6 py-4 border-t border-gray-100">
+                            <a href="${app.url}" target="_blank" class="block w-full text-center text-white bg-red-600 hover:bg-red-700 font-medium rounded-lg text-sm px-5 py-2.5 transition">
+                                Buka Aplikasi <i class="fas fa-external-link-alt ml-2"></i>
+                            </a>
+                        </div>
+                    </div>
+                `;
+                grid.innerHTML += card;
+            });
+        }
+
+        // Filter Function
+        function filterApps(category, btn) {
+            // Update active button state
+            const buttons = document.querySelectorAll('.btn-filter');
+            buttons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+
+            // Filter data
+            const filtered = apps.filter(app => {
+                const matchesCategory = category === 'all' || app.category === category;
+                const matchesSearch = app.title.toLowerCase().includes(searchTerm);
+                return matchesCategory && matchesSearch;
+            });
+
+            renderApps(filtered);
+        }
+
+        // Search Function
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            const activeBtn = document.querySelector('.btn-filter.active');
+            // Get category from button onclick attribute text or logic
+            let activeCategory = 'all';
+            if (activeBtn.innerText !== 'Semua') {
+                activeCategory = activeBtn.innerText; 
+                // Fix for specific category names if needed, but text matches category key mostly
+                // Map Gallery space handling is fine
+            }
+
+            const filtered = apps.filter(app => {
+                const matchesCategory = activeCategory === 'all' || app.category === activeCategory;
+                const matchesSearch = app.title.toLowerCase().includes(searchTerm);
+                return matchesCategory && matchesSearch;
+            });
+
+            renderApps(filtered);
+        });
+
+        // Initial Render
+        renderApps(apps);
+
+    </script>
+</body>
+</html>
